@@ -1,5 +1,4 @@
 "use client";
-import { SupabaseClient } from "@supabase/supabase-js";
 import { useSession } from "@/lib/auth-client";
 import React, { FormEvent, useEffect, useState } from "react";
 import Pricing from "./Pricing";
@@ -15,7 +14,7 @@ declare global {
   }
 }
 
-function Payment({ supabase }: { supabase: SupabaseClient }) {
+function Payment() {
   const { data: session } = useSession();
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("");
@@ -81,13 +80,12 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
             message?: string;
           };
           if (res.success) {
-            supabase
-              .from("Resume")
-              .update({
-                subscribed: res.success,
-                subscribed_date: new Date().toISOString(),
-              })
-              .eq("uuid", session?.user?.id)
+            fetch("/api/subscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ uuid: session?.user?.id }),
+            })
+              .then((a) => a.json())
               .then((a) => {
                 console.log(a);
                 alert("Payment success!");

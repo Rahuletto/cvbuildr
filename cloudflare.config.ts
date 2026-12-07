@@ -20,8 +20,11 @@ export default defineConfig({
       HF_KEY: bindings.secret(),
       BETTER_AUTH_SECRET: bindings.secret(),
       BETTER_AUTH_URL: bindings.secret(),
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: bindings.secret(),
-      NEXT_PUBLIC_SUPABASE_URL: bindings.secret(),
+      // App data (Resume table, migrated from Supabase) lives in D1.
+      DB: bindings.d1({
+        id: "2e5319de-d3d0-4819-9be0-96cc449e57a4",
+        name: "cvbuildr-db",
+      }),
       RAZOR_KEY: bindings.secret(),
       RAZOR_SECRET: bindings.secret(),
     },

@@ -1,9 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseKey);
+import { getResumeRow } from "@/lib/resume-db";
 
 export async function GET(req: Request) {
   try {
@@ -14,24 +10,17 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "UUID is required" }, { status: 400 });
     }
 
-    const { data, error, status } = await supabase
-      .from("Resume")
-      .select("*")
-      .eq("uuid", uuid)
-      .maybeSingle();
+    const row = await getResumeRow(uuid);
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: status });
-    }
-    if (!data) {
+    if (!row) {
       return NextResponse.json(
         { error: "No data found for the given uuid" },
-        { status: status }
+        { status: 404 }
       );
     }
 
     return NextResponse.json(
-      { ...data.data, subscribed: data.subscribed },
+      { ...JSON.parse(row.data), subscribed: row.subscribed },
       { status: 200 }
     );
   } catch (error) {

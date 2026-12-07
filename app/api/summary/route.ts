@@ -1,13 +1,9 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { isSubscribed } from "@/lib/resume-db";
 
 const API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
 const API_KEY = process.env.GOOGLE_API_KEY;
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function rewriteSummary(
   summary: string
@@ -60,13 +56,7 @@ export async function POST(req: NextRequest) {
     const { summary }: { summary: string } = await req.json();
     const auth = req.headers.get("Authorization");
 
-    const { data } = await supabase
-      .from("Resume")
-      .select("subscribed")
-      .eq("uuid", auth)
-      .maybeSingle();
-
-    if (!data || !data.subscribed) {
+    if (!(await isSubscribed(auth))) {
       return new Response(
         JSON.stringify({
           error: "Unauthorized. Please subscribe to use this feature.",

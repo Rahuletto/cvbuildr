@@ -1,6 +1,6 @@
 import { ATSResult } from "@/types/Analysis";
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
+import { getResumeRow } from "@/lib/resume-db";
 
 interface ResumeForm {
   summary?: string;
@@ -20,10 +20,6 @@ const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
 const HF_API_KEY = process.env.HF_KEY;
 const GEMINI_API_KEY = process.env.GOOGLE_API_KEY;
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function classifySection(
   text: string
@@ -301,11 +297,7 @@ export async function POST(req: NextRequest) {
     const auth = req.headers.get("Authorization");
 
     if (auth) {
-      const { data } = await supabase
-        .from("Resume")
-        .select("subscribed")
-        .eq("uuid", auth)
-        .maybeSingle();
+      const data = await getResumeRow(auth);
 
       const inferredRole = inferJobRole({
         summary,
