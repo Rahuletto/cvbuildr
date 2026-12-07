@@ -17,8 +17,6 @@ import { ResumeContext } from "@/providers/Resume";
 import HomeButton from "../components/Home";
 import ModernPreview from "../components/preview/modes/Modern";
 import CleanPreview from "../components/preview/modes/Clean";
-import { SessionProvider } from "next-auth/react";
-
 export default function Editor({
   json,
   type,
@@ -53,7 +51,6 @@ export default function Editor({
   return (
     <>
       <HomeButton />
-      <SessionProvider>
         <ResumeContext.Provider
           value={{
             resumeData,
@@ -97,7 +94,6 @@ export default function Editor({
             )}
           </div>
         </ResumeContext.Provider>
-      </SessionProvider>
     </>
   );
 }

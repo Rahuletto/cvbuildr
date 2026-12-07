@@ -1,13 +1,15 @@
 // app/auth/page.tsx (Server Component)
 
-import { getServerSession } from 'next-auth';
-import { authOptions } from "@/types/AuthOptions";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 import UserDropdown from './UserDropdown';
 import Link from 'next/link';
 
 export default async function Auth() {
-  const session = await getServerSession(authOptions);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
   if (!session) return (
     <Link

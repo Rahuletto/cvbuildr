@@ -1,11 +1,13 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/types/AuthOptions";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 import SigninButton from "../components/Signin";
 import { redirect } from "next/navigation";
 import HomeButton from "../components/Home";
 
 export default async function Signin() {
-    const session = await getServerSession(authOptions);
+    const session = await auth.api.getSession({
+        headers: await headers(),
+    });
     if(session) redirect('/')
   return (
     <main className="flex items-center justify-center h-screen px-3 w-screen">

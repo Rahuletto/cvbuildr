@@ -6,7 +6,9 @@ const API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
 const API_KEY = process.env.GOOGLE_API_KEY;
 
-async function generateContent(prompt: string): Promise<string | undefined> {
+async function generateContent(
+  prompt: string
+): Promise<string | null | undefined> {
   try {
     const response = await fetch(`${API_URL}?key=${API_KEY}`, {
       method: "POST",
@@ -24,7 +26,9 @@ async function generateContent(prompt: string): Promise<string | undefined> {
     });
 
     if (response.ok) {
-      const data = await response.json();
+      const data = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
       const content = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
       return content;
     } else {
@@ -38,7 +42,7 @@ async function generateContent(prompt: string): Promise<string | undefined> {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    const body = (await req.json()) as { resume: string; format: string };
     const { resume, format } = body;
 
     if (!resume) {

@@ -1,6 +1,5 @@
 "use client";
-import { SupabaseClient } from "@supabase/supabase-js";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth-client";
 import React, { FormEvent, useEffect, useState } from "react";
 import Pricing from "./Pricing";
 import { SiGooglegemini } from "react-icons/si";
@@ -15,7 +14,7 @@ declare global {
   }
 }
 
-function Payment({ supabase }: { supabase: SupabaseClient }) {
+function Payment() {
   const { data: session } = useSession();
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("");
@@ -46,7 +45,7 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
         throw new Error("Network response was not ok");
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as { orderId: string };
       return data.orderId;
     } catch (error) {
       console.error("There was a problem with your fetch operation:", error);
@@ -56,7 +55,7 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
   const processPayment = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      const orderId: string = await createOrderId();
+      const orderId: string = (await createOrderId()) as string;
       const options = {
         amount: parseFloat(amount) * 100,
         currency: currency,
@@ -76,15 +75,17 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
             body: JSON.stringify(data),
             headers: { "Content-Type": "application/json" },
           });
-          const res = await result.json();
+          const res = (await result.json()) as {
+            success: boolean;
+            message?: string;
+          };
           if (res.success) {
-            supabase
-              .from("Resume")
-              .update({
-                subscribed: res.success,
-                subscribed_date: new Date().toISOString(),
-              }) // @ts-expect-error idk
-              .eq("uuid", session?.user?.id)
+            fetch("/api/subscribe", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ uuid: session?.user?.id }),
+            })
+              .then((a) => a.json())
               .then((a) => {
                 console.log(a);
                 alert("Payment success!");

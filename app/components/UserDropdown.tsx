@@ -1,7 +1,7 @@
 "use client";
 
 import React, { FC, useState } from "react";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/auth-client";
 import Image from "next/image";
 import Link from "next/link";
 

@@ -20,7 +20,11 @@ const generatedSignature = (
 
 export async function POST(request: NextRequest) {
   const { orderCreationId, razorpayPaymentId, razorpaySignature } =
-    await request.json();
+    (await request.json()) as {
+      orderCreationId: string;
+      razorpayPaymentId: string;
+      razorpaySignature: string;
+    };
 
   const signature = generatedSignature(orderCreationId, razorpayPaymentId);
   if (signature !== razorpaySignature) {

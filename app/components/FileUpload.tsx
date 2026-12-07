@@ -1,7 +1,9 @@
 "use client";
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import pdfToText from "react-pdftotext";
+// react-pdftotext (pdfjs) is imported lazily in extractText(): its module
+// graph touches DOMMatrix at import time, which does not exist during
+// Node prerender. Browser-only dynamic import preserves behavior.
 import { TbFiles, TbFileSmile } from "react-icons/tb";
 import { FaFilePdf, FaXmark } from "react-icons/fa6";
 import { ATSResult } from "@/types/Analysis";
@@ -41,7 +43,8 @@ const FileUpload = () => {
     const file = selectedFile;
     if (!file) return;
     setLoading("Extracting..");
-    pdfToText(file)
+    import("react-pdftotext")
+      .then((m) => m.default(file))
       .then((text) => {
         fetch("/api/format", {
           method: "POST",
@@ -60,7 +63,7 @@ const FileUpload = () => {
                 "Content-Type": "application/json"
               }
             })
-              .then((r) => r.json())
+              .then((r) => r.json() as Promise<ATSResult>)
               .then((analysed) => {
                 setAnalysis(analysed);
                 setLoading("");

@@ -22,7 +22,7 @@ const Summary = () => {
       },
       body: JSON.stringify({ summary: resumeData.summary }),
     })
-      .then((res) => res.json())
+      .then((res) => res.json() as Promise<{ rewritten: string }>)
       .then((data) => {
         setIsRewriting(false);
         resumeData.summary = data.rewritten;
