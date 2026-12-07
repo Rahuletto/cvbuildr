@@ -14,7 +14,6 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       // Runtime-only secrets. Values are supplied via `.dev.vars` locally or
       // `wrangler secret put`/the dashboard in production; names only here.
-      GOOGLE_API_KEY: bindings.secret(),
       GOOGLE_CLIENT_ID: bindings.secret(),
       GOOGLE_CLIENT_SECRET: bindings.secret(),
       AI_MARBAN_API_KEY: bindings.secret(),

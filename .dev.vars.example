@@ -1,5 +1,4 @@
 # Copy to .dev.vars and fill locally (gitignored). Never commit values.
-GOOGLE_API_KEY=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 AI_MARBAN_API_KEY=

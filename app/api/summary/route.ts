@@ -1,8 +1,5 @@
 import { NextRequest } from "next/server";
-
-const API_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
-const API_KEY = process.env.GOOGLE_API_KEY;
+import { aiChatCompletion } from "@/lib/ai-chat";
 
 async function rewriteSummary(
   summary: string
@@ -16,30 +13,15 @@ async function rewriteSummary(
     Text: "${summary}"
     `;
 
-  const response = await fetch(`${API_URL}?key=${API_KEY}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Cache-Control": "private, max-age=300, s-maxage=300",
-    },
-    body: JSON.stringify({
-      contents: [
-        {
-          parts: [{ text: prompt }],
-        },
-      ],
-      generationConfig: { temperature: 0.8, maxOutputTokens: 512 },
-    }),
+  const response = await aiChatCompletion(prompt, {
+    temperature: 0.8,
+    maxTokens: 512,
   });
 
   if (response.ok) {
-    const data = (await response.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const content = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-    return content;
+    return response.text || null;
   } else {
-    console.error(`Error: ${response.status} - ${await response.text()}`);
+    console.error(`Error: ${response.status} - ${response.statusText}`);
     return (
       "Failed to rewrite with Error: " +
       response.status +

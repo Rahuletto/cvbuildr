@@ -1,5 +1,6 @@
 import { ATSResult } from "@/types/Analysis";
 import { NextRequest } from "next/server";
+import { aiChatCompletion } from "@/lib/ai-chat";
 
 interface ResumeForm {
   summary?: string;
@@ -7,10 +8,6 @@ interface ResumeForm {
   workExperience: { position: string; company: string }[];
   projects: { name: string; description: string }[];
 }
-
-const GEMINI_API_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
-const GEMINI_API_KEY = process.env.GOOGLE_API_KEY;
 
 // OpenAI-compatible classification via ai.marban.lol (replaces the former
 // zero-shot classification calls). The API key is read server-side only,
@@ -246,15 +243,9 @@ async function generateSuggestions(
     Also make sure to provide suggestions for each section of the resume. I would love if you give it as a JSON object with each section as a key and the suggestions as an array of strings. without any kind of markdown, just SIMPLE JSON OK?
     Like {overall: string; summary: string[]; skills: string[]; experience: string[]; projects: string[]; others: string[]} yes array of strings like making them points, without any markdown or anything. Just plain JSON without newlines`;
 
-  const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.8, maxOutputTokens: 1024 },
-    }),
+  const response = await aiChatCompletion(prompt, {
+    temperature: 0.8,
+    maxTokens: 1024,
   });
 
   if (!response.ok) {
@@ -262,12 +253,7 @@ async function generateSuggestions(
     return "Unable to generate suggestions.";
   }
 
-  const result = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const suggestions =
-    result?.candidates?.[0]?.content?.parts?.[0]?.text ||
-    "No suggestions available.";
+  const suggestions = response.text || "No suggestions available.";
 
   return suggestions
     .replaceAll("```json", "")
