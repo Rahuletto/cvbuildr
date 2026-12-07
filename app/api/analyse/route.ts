@@ -216,7 +216,7 @@ async function semanticAnalysis(
     return { semanticScore: 0 };
   }
 
-  const result = await response.json();
+  const result = (await response.json()) as { scores: number[] };
   const confidence = result.scores[0];
 
   return { semanticScore: Math.round(confidence * 100) };
@@ -252,7 +252,9 @@ async function generateSuggestions(
     return "Unable to generate suggestions.";
   }
 
-  const result = await response.json();
+  const result = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
   const suggestions =
     result?.candidates?.[0]?.content?.parts?.[0]?.text ||
     "No suggestions available.";

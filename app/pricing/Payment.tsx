@@ -46,7 +46,7 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
         throw new Error("Network response was not ok");
       }
 
-      const data = await response.json();
+      const data = (await response.json()) as { orderId: string };
       return data.orderId;
     } catch (error) {
       console.error("There was a problem with your fetch operation:", error);
@@ -56,7 +56,7 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
   const processPayment = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     try {
-      const orderId: string = await createOrderId();
+      const orderId: string = (await createOrderId()) as string;
       const options = {
         amount: parseFloat(amount) * 100,
         currency: currency,
@@ -76,7 +76,10 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
             body: JSON.stringify(data),
             headers: { "Content-Type": "application/json" },
           });
-          const res = await result.json();
+          const res = (await result.json()) as {
+            success: boolean;
+            message?: string;
+          };
           if (res.success) {
             supabase
               .from("Resume")

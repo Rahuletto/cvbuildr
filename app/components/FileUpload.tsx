@@ -60,7 +60,7 @@ const FileUpload = () => {
                 "Content-Type": "application/json"
               }
             })
-              .then((r) => r.json())
+              .then((r) => r.json() as Promise<ATSResult>)
               .then((analysed) => {
                 setAnalysis(analysed);
                 setLoading("");

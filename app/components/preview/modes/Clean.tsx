@@ -110,7 +110,7 @@ const CleanPreview = () => {
       method: "PATCH",
       body: JSON.stringify(resumeData),
     })
-      .then((a) => a.json())
+      .then((a) => a.json() as Promise<{ name?: string }>)
       .then((res) => {
         if (res.name) setSaving(2);
         else setSaving(3);
@@ -131,7 +131,7 @@ const CleanPreview = () => {
         Authorization: `${session?.user?.id}`,
       },
     })
-      .then((a) => a.json())
+      .then((a) => a.json() as Promise<ATSResult>)
       .then((res) => {
         save();
         setLoading(false);

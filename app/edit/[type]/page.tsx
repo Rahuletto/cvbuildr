@@ -49,7 +49,7 @@ export default async function Page({
       }),
     });
 
-    const res = await r.json();
+    const res = (await r.json()) as ResumeForm;
 
     return <Editor json={res} type={slug} />;
   }
