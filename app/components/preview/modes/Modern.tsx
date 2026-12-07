@@ -19,7 +19,7 @@ import { TbLoader2 } from "react-icons/tb";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import { icons } from "@/utils/icons";
 import { urls } from "@/utils/urls";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth-client";
 
 const ModernPreview = () => {
   const { resumeData, setResumeData } = useContext(ResumeContext);
@@ -123,7 +123,7 @@ const ModernPreview = () => {
       method: "POST",
       body: JSON.stringify(resumeData),
       headers: {
-        "Content-Type": "application/json", // @ts-expect-error idk
+        "Content-Type": "application/json",
         Authorization: `${session?.user?.id}`,
       },
     })

@@ -1,6 +1,6 @@
 "use client";
 import { SupabaseClient } from "@supabase/supabase-js";
-import { useSession } from "next-auth/react";
+import { useSession } from "@/lib/auth-client";
 import React, { FormEvent, useEffect, useState } from "react";
 import Pricing from "./Pricing";
 import { SiGooglegemini } from "react-icons/si";
@@ -86,7 +86,7 @@ function Payment({ supabase }: { supabase: SupabaseClient }) {
               .update({
                 subscribed: res.success,
                 subscribed_date: new Date().toISOString(),
-              }) // @ts-expect-error idk
+              })
               .eq("uuid", session?.user?.id)
               .then((a) => {
                 console.log(a);

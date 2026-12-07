@@ -1,7 +1,6 @@
 import React from "react";
 import Editor from "../Editor";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/types/AuthOptions";
+import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import DefaultResumeData from "../../components/utility/DefaultResumeData";
 import { ResumeForm } from "@/types/FormData";
@@ -14,7 +13,9 @@ export default async function Page({
 }) {
   const slug = (await params).type;
 
-  const session = await getServerSession(authOptions);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
   if (!session) return redirect("/signin");
 
@@ -24,7 +25,7 @@ export default async function Page({
     "https://cvbuildr.vercel.app";
 
   const data = await fetch(
-    // @ts-expect-error idk
+
     fullUrl + `/api/users?uuid=${session.user.id}`
   );
 
@@ -36,14 +37,14 @@ export default async function Page({
     obj.email = session.user?.email as string;
     obj.summary = "Hi! I am " + obj.name;
 
-    // @ts-expect-error idk
+
     const r = await fetch(fullUrl + `/api/save?uuid=${session.user.id}`, {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        // @ts-expect-error idk
+
         uuid: session.user?.id,
         ...obj,
       }),
