@@ -1,9 +1,6 @@
 # Copy to .dev.vars and fill locally (gitignored). Never commit values.
-GOOGLE_API_KEY=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-HF_KEY=
+AI_MARBAN_API_KEY=
 BETTER_AUTH_SECRET=
 BETTER_AUTH_URL=
-RAZOR_KEY=
-RAZOR_SECRET=

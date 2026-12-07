@@ -19,10 +19,7 @@ export async function GET(req: Request) {
       );
     }
 
-    return NextResponse.json(
-      { ...JSON.parse(row.data), subscribed: row.subscribed },
-      { status: 200 }
-    );
+    return NextResponse.json({ ...JSON.parse(row.data) }, { status: 200 });
   } catch (error) {
     console.error("Internal server error: ", error);
     return NextResponse.json(

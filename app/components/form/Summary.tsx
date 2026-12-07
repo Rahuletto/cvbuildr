@@ -61,12 +61,8 @@ const Summary = () => {
           <button
             onClick={rewrite}
             type="button"
-            disabled={!resumeData.subscribed || isRewriting}
-            title={
-              !resumeData.subscribed
-                ? "You need to be subscribed to use this feature"
-                : "Rewrite your summary"
-            }
+            disabled={isRewriting}
+            title="Rewrite your summary"
             className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-black text-white font-semibold hover:bg-gray-800"
           >
             <SiGooglegemini /> Rewrite

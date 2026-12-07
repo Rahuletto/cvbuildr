@@ -71,21 +71,3 @@ export async function upsertResume(uuid: string, data: unknown) {
     });
 }
 
-export async function isSubscribed(uuid: string | null | undefined) {
-  if (!uuid) return false;
-  const row = await getResumeRow(uuid);
-  return !!row?.subscribed;
-}
-
-export async function markSubscribed(uuid: string) {
-  await ensureTable();
-  const db = await getDb();
-  const now = new Date().toISOString();
-  await db
-    .insert(resume)
-    .values({ uuid, data: "{}", subscribed: true, subscribedDate: now })
-    .onConflictDoUpdate({
-      target: resume.uuid,
-      set: { subscribed: true, subscribedDate: now },
-    });
-}

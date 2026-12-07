@@ -1,36 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
+import { aiChatCompletion } from "@/lib/ai-chat";
 
 export const runtime = "edge";
-
-const API_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
-const API_KEY = process.env.GOOGLE_API_KEY;
 
 async function generateContent(
   prompt: string
 ): Promise<string | null | undefined> {
   try {
-    const response = await fetch(`${API_URL}?key=${API_KEY}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Cache-Control": "private, max-age=300, s-maxage=300",
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [{ text: prompt }],
-          },
-        ],
-      }),
-    });
+    const response = await aiChatCompletion(prompt);
 
     if (response.ok) {
-      const data = (await response.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-      };
-      const content = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-      return content;
+      return response.text || null;
     } else {
       console.error(`Failed to generate content: ${response.statusText}`);
     }

@@ -1,10 +1,8 @@
 import { ATSResult } from "@/types/Analysis";
-import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { BiAnalyse } from "react-icons/bi";
 import { CgFormatLeft } from "react-icons/cg";
 import { SiGooglegemini } from "react-icons/si";
-import { TbCrown } from "react-icons/tb";
 
 export default function Dialog({
   isOpen,
@@ -213,20 +211,10 @@ export default function Dialog({
                     ) : null
                 )
               ) : (
-                <div className="w-full min-h-96 h-fit relative rounded-2xl border-2 border-black flex items-center justify-center">
-                  <div className="absolute left-0 backdrop-blur-lg blur-lg top-0 w-full h-full bg-gradient-to-r from-white via-black to-white bg-[length:200%_200%] animate-glitter rounded-2xl opacity-10" />
-                  <p className="absolute top-2 left-2 blur-sm select-none">
-                    You know how good cvbuildr is? WOAHHHHHH You can literally
-                    build your resume for free without any hassle!
-                    <br />
-                    {generateRandomCharacters(1900)}
+                <div className="w-full min-h-96 h-fit rounded-2xl border-2 border-black flex items-center justify-center">
+                  <p className="px-6 py-4 text-center font-medium">
+                    No suggestions available for this analysis yet.
                   </p>
-                  <Link
-                    href="/pricing"
-                    className="px-6 py-2 z-10 rounded-xl bg-black text-white flex gap-2 items-center justify-center"
-                  >
-                    <TbCrown /> Buy Pro
-                  </Link>
                 </div>
               )}
             </div>
@@ -252,19 +240,3 @@ export default function Dialog({
     </div>
   );
 }
-
-const generateRandomCharacters = (length: number) => {
-  const characters =
-    "ABCD EFG HIJKLM NOPQRS TUVWXYZab cdefghijk lmnop qrstuvwx yz0123 456789";
-  let result = "";
-  const charactersLength = characters.length;
-  const newLineChance = 0.1; // 10% chance for a new line
-  for (let i = 0; i < length; i++) {
-    if (Math.random() <= newLineChance) {
-      result += "\n";
-    } else {
-      result += characters.charAt(Math.floor(Math.random() * charactersLength));
-    }
-  }
-  return result;
-};

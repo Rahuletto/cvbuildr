@@ -1,6 +1,6 @@
 import { ATSResult } from "@/types/Analysis";
 import { NextRequest } from "next/server";
-import { getResumeRow } from "@/lib/resume-db";
+import { aiChatCompletion } from "@/lib/ai-chat";
 
 interface ResumeForm {
   summary?: string;
@@ -9,44 +9,75 @@ interface ResumeForm {
   projects: { name: string; description: string }[];
 }
 
-interface ClassificationResult {
-  labels: string[];
-  scores: number[];
-}
+// OpenAI-compatible classification via ai.marban.lol (replaces the former
+// zero-shot classification calls). The API key is read server-side only,
+// inside the helper, from AI_MARBAN_API_KEY.
+const AI_MARBAN_BASE_URL = "https://ai.marban.lol/v1";
 
-const HUGGINGFACE_API_URL =
-  "https://api-inference.huggingface.co/models/facebook/bart-large-mnli";
-const GEMINI_API_URL =
-  "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
-const HF_API_KEY = process.env.HF_KEY;
-const GEMINI_API_KEY = process.env.GOOGLE_API_KEY;
+async function classifyWithChatModel(
+  prompt: string,
+  labels: string[]
+): Promise<{ label: string; confidence: number } | null> {
+  const apiKey = process.env.AI_MARBAN_API_KEY;
+  if (!apiKey) return null;
+  try {
+    const response = await fetch(`${AI_MARBAN_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "auto",
+        messages: [{ role: "user", content: prompt }],
+        temperature: 0,
+      }),
+    });
+    if (!response.ok) {
+      console.error(`AI classification failed: ${response.status}`);
+      return null;
+    }
+    const data = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = data?.choices?.[0]?.message?.content ?? "";
+    const match = content.match(/\{[\s\S]*?\}/);
+    if (!match) return null;
+    const parsed = JSON.parse(match[0]) as {
+      label?: unknown;
+      confidence?: unknown;
+    };
+    if (typeof parsed.label !== "string" || !labels.includes(parsed.label)) {
+      return null;
+    }
+    const confidence = Number(parsed.confidence);
+    if (!Number.isFinite(confidence)) return null;
+    return {
+      label: parsed.label,
+      confidence: Math.min(1, Math.max(0, confidence)),
+    };
+  } catch (error) {
+    console.error("AI classification error:", error);
+    return null;
+  }
+}
 
 async function classifySection(
   text: string
 ): Promise<{ strength: string; confidence: number }> {
-  const response = await fetch(HUGGINGFACE_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${HF_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      inputs: text,
-      parameters: { candidate_labels: ["strong", "moderate", "weak"] },
-    }),
-  });
+  const result = await classifyWithChatModel(
+    `Classify the strength of this resume section as strong, moderate, or weak. Reply with ONLY JSON {"label":"strong|moderate|weak","confidence":0.0} where confidence is a number from 0 to 1 for that label. Text: "${text}"`,
+    ["strong", "moderate", "weak"]
+  );
 
-  if (!response.ok) {
-    throw new Error(`Error from Hugging Face API: ${response.statusText}`);
+  if (!result) {
+    // Degrade gracefully (was: whole request failed when HF errored).
+    return { strength: "moderate", confidence: 50 };
   }
 
-  const result: ClassificationResult = await response.json();
-  const strengthLabel = result.labels[0];
-  const confidenceScore = result.scores[0];
-
   return {
-    strength: strengthLabel,
-    confidence: Math.round(confidenceScore * 100 * 100) / 100,
+    strength: result.label,
+    confidence: Math.round(result.confidence * 100 * 100) / 100,
   };
 }
 
@@ -54,29 +85,8 @@ async function analyzeKeywords(
   resume: string,
   jobDescription: string
 ): Promise<{ matched: number; total: number }> {
-  // First, use HuggingFace model to analyze text similarity
-  const response = await fetch(HUGGINGFACE_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${HF_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      inputs: `${resume} [SEP] ${jobDescription}`,
-      parameters: {
-        candidate_labels: ["high_match", "medium_match", "low_match"],
-      },
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Error from Hugging Face API: ${response.statusText}`);
-  }
-
-  const result: ClassificationResult = await response.json();
-  const matchScore = result.scores[0]; // Score for highest matching label
-
-  // Clean and extract keywords as backup
+  // Clean and extract keywords (also used as the deterministic fallback
+  // when the AI classifier is unavailable).
   const cleanText = (text: string): string => {
     return text
       .toLowerCase()
@@ -124,8 +134,20 @@ async function analyzeKeywords(
   const jobKeywords = Array.from(new Set(extractKeywords(cleanJobDesc)));
   const totalKeywords = jobKeywords.length;
 
-  // Combine both approaches for final score
-  const matchedKeywords = Math.round(totalKeywords * matchScore);
+  const classification = await classifyWithChatModel(
+    `Classify how well this resume matches this job description as high_match, medium_match, or low_match. Reply with ONLY JSON {"label":"high_match|medium_match|low_match","confidence":0.0} where confidence is a number from 0 to 1 for that label. Resume: "${resume}" Job Description: "${jobDescription}"`,
+    ["high_match", "medium_match", "low_match"]
+  );
+
+  let matchedKeywords: number;
+  if (classification) {
+    matchedKeywords = Math.round(totalKeywords * classification.confidence);
+  } else {
+    const resumeKeywords = new Set(extractKeywords(cleanText(resume)));
+    matchedKeywords = jobKeywords.filter((word) =>
+      resumeKeywords.has(word)
+    ).length;
+  }
 
   return {
     matched: matchedKeywords,
@@ -195,27 +217,16 @@ async function semanticAnalysis(
   resume: string,
   jobDescription: string
 ): Promise<{ semanticScore: number }> {
-  const response = await fetch(HUGGINGFACE_API_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${HF_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      inputs: `${resume} [SEP] ${jobDescription}`,
-      parameters: { candidate_labels: ["strong", "moderate", "weak"] },
-    }),
-  });
+  const result = await classifyWithChatModel(
+    `Classify the semantic match between this resume and this job description as strong, moderate, or weak. Reply with ONLY JSON {"label":"strong|moderate|weak","confidence":0.0} where confidence is a number from 0 to 1 for that label. Resume: "${resume}" Job Description: "${jobDescription}"`,
+    ["strong", "moderate", "weak"]
+  );
 
-  if (!response.ok) {
-    console.error(`Error from Hugging Face API: ${response.statusText}`);
+  if (!result) {
     return { semanticScore: 0 };
   }
 
-  const result = (await response.json()) as { scores: number[] };
-  const confidence = result.scores[0];
-
-  return { semanticScore: Math.round(confidence * 100) };
+  return { semanticScore: Math.round(result.confidence * 100) };
 }
 
 async function generateSuggestions(
@@ -232,15 +243,9 @@ async function generateSuggestions(
     Also make sure to provide suggestions for each section of the resume. I would love if you give it as a JSON object with each section as a key and the suggestions as an array of strings. without any kind of markdown, just SIMPLE JSON OK?
     Like {overall: string; summary: string[]; skills: string[]; experience: string[]; projects: string[]; others: string[]} yes array of strings like making them points, without any markdown or anything. Just plain JSON without newlines`;
 
-  const response = await fetch(`${GEMINI_API_URL}?key=${GEMINI_API_KEY}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0.8, maxOutputTokens: 1024 },
-    }),
+  const response = await aiChatCompletion(prompt, {
+    temperature: 0.8,
+    maxTokens: 1024,
   });
 
   if (!response.ok) {
@@ -248,12 +253,7 @@ async function generateSuggestions(
     return "Unable to generate suggestions.";
   }
 
-  const result = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const suggestions =
-    result?.candidates?.[0]?.content?.parts?.[0]?.text ||
-    "No suggestions available.";
+  const suggestions = response.text || "No suggestions available.";
 
   return suggestions
     .replaceAll("```json", "")
@@ -297,8 +297,6 @@ export async function POST(req: NextRequest) {
     const auth = req.headers.get("Authorization");
 
     if (auth) {
-      const data = await getResumeRow(auth);
-
       const inferredRole = inferJobRole({
         summary,
         skills,
@@ -378,20 +376,17 @@ export async function POST(req: NextRequest) {
           sectionScore * 0.1
       );
 
-      let suggestions, parsedSuggestions;
+      const suggestions = await generateSuggestions(
+        resumeContent,
+        jobDescription,
+        overallScore
+      );
 
-      if (data?.subscribed) {
-        suggestions = await generateSuggestions(
-          resumeContent,
-          jobDescription,
-          overallScore
-        );
-
-        try {
-          parsedSuggestions = JSON.parse(suggestions);
-        } catch {
-          parsedSuggestions = suggestions;
-        }
+      let parsedSuggestions;
+      try {
+        parsedSuggestions = JSON.parse(suggestions);
+      } catch {
+        parsedSuggestions = suggestions;
       }
 
       const result: ATSResult = {
@@ -432,7 +427,7 @@ export async function POST(req: NextRequest) {
         sectionCompleteness: {
           completenessScore: sectionScore,
         },
-        suggestions: data?.subscribed ? parsedSuggestions : null,
+        suggestions: parsedSuggestions,
       };
 
       return Response.json(result, {
@@ -518,6 +513,19 @@ export async function POST(req: NextRequest) {
           sectionScore * 0.1
       );
 
+      const suggestions = await generateSuggestions(
+        resumeContent,
+        jobDescription,
+        overallScore
+      );
+
+      let parsedSuggestions;
+      try {
+        parsedSuggestions = JSON.parse(suggestions);
+      } catch {
+        parsedSuggestions = suggestions;
+      }
+
       const result: ATSResult = {
         overallScore: {
           score: overallScore,
@@ -556,6 +564,7 @@ export async function POST(req: NextRequest) {
         sectionCompleteness: {
           completenessScore: sectionScore,
         },
+        suggestions: parsedSuggestions,
       };
 
       return Response.json(result, {

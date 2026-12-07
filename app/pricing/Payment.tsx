@@ -1,116 +1,17 @@
 "use client";
 import { useSession } from "@/lib/auth-client";
-import React, { FormEvent, useEffect, useState } from "react";
+import React from "react";
 import Pricing from "./Pricing";
 import { SiGooglegemini } from "react-icons/si";
 import UserDropdown from "../components/UserDropdown";
 import { AiFillBuild } from "react-icons/ai";
-import { BiAnalyse, BiBlock, BiDollar, BiMoney } from "react-icons/bi";
+import { BiAnalyse, BiBlock } from "react-icons/bi";
 import { CgFormatLeft } from "react-icons/cg";
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
+import { useRouter } from "next/navigation";
 
 function Payment() {
   const { data: session } = useSession();
-  const [amount, setAmount] = useState("");
-  const [currency, setCurrency] = useState("");
-
-  useEffect(() => {
-    const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (userTimeZone === "Asia/Calcutta" || userTimeZone === "Asia/Kolkata") {
-      setCurrency("INR");
-    } else {
-      setCurrency("USD");
-    }
-  }, []);
-
-  const createOrderId = async () => {
-    try {
-      const response = await fetch("/api/payment/order", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          amount: parseFloat(amount) * 100,
-          currency: currency,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Network response was not ok");
-      }
-
-      const data = (await response.json()) as { orderId: string };
-      return data.orderId;
-    } catch (error) {
-      console.error("There was a problem with your fetch operation:", error);
-    }
-  };
-
-  const processPayment = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    try {
-      const orderId: string = (await createOrderId()) as string;
-      const options = {
-        amount: parseFloat(amount) * 100,
-        currency: currency,
-        name: session?.user?.name,
-        description: "Purchase in cvbuildr",
-        order_id: orderId,
-        handler: async function (response: any) {
-          const data = {
-            orderCreationId: orderId,
-            razorpayPaymentId: response.razorpay_payment_id,
-            razorpayOrderId: response.razorpay_order_id,
-            razorpaySignature: response.razorpay_signature,
-          };
-
-          const result = await fetch("/api/payment/verify", {
-            method: "POST",
-            body: JSON.stringify(data),
-            headers: { "Content-Type": "application/json" },
-          });
-          const res = (await result.json()) as {
-            success: boolean;
-            message?: string;
-          };
-          if (res.success) {
-            fetch("/api/subscribe", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ uuid: session?.user?.id }),
-            })
-              .then((a) => a.json())
-              .then((a) => {
-                console.log(a);
-                alert("Payment success!");
-              });
-          } else {
-            alert(res.message);
-          }
-        },
-        prefill: {
-          name: session?.user?.name,
-          email: session?.user?.email,
-        },
-        theme: {
-          color: "#000000",
-        },
-      };
-      const paymentObject = new window.Razorpay(options);
-      paymentObject.on("payment.failed", function (response: any) {
-        alert(response.error.description);
-      });
-      paymentObject.open();
-    } catch (error) {
-      console.log(error);
-    }
-  };
+  const router = useRouter();
 
   return (
     <main className="min-h-[screen] w-screen">
@@ -120,38 +21,20 @@ function Payment() {
       </header>
       <section className="flex p-12 items-center overflow-auto justify-center flex-col">
         <h1 className="text-4xl font-semibold">Pricing</h1>
-        <form
-          className="flex flex-col items-center justify-center gap-6 w-full mt-12"
-          onSubmit={processPayment}
-        >
+        <p className="mt-4 font-medium text-center">
+          Every feature is free for everyone — no plans, nothing locked.
+        </p>
+        <div className="flex flex-col items-center justify-center gap-6 w-full mt-12">
           <div className="flex flex-row flex-wrap w-full items-center justify-center">
             <Pricing
-              tier="Basic"
+              tier="All features"
               price="0"
-              currency={currency === "USD" ? "$" : "₹"}
-              onClick={() => {}}
+              currency="$"
+              onClick={() => router.push("/edit")}
               Features={() => (
                 <div className="flex flex-col gap-2 items-start justify-start w-full h-full">
                   <div className="flex gap-3 font-medium text-base items-center">
-                    <AiFillBuild className="text-xl" /> Build your resume with{" "}
-                    <span className="underline -ml-2">watermark</span>
-                  </div>
-                  <div className="flex gap-3 font-medium text-base items-center">
-                    <BiAnalyse className="text-xl" /> Analyse and get scores
-                  </div>
-                </div>
-              )}
-              button="Start building"
-            />
-            <Pricing
-              tier="Pro"
-              price={currency === "USD" ? "24" : "999"}
-              currency={currency === "USD" ? "$" : "₹"}
-              onClick={() => setAmount(currency === "USD" ? "24" : "999")}
-              Features={() => (
-                <div className="flex flex-col gap-2 items-start justify-start w-full h-full">
-                  <div className="flex gap-3 font-medium text-base items-center">
-                    <BiMoney className="text-xl" /> Everything from Free
+                    <AiFillBuild className="text-xl" /> Build your resume
                   </div>
                   <div className="flex gap-3 font-medium text-base items-center">
                     <CgFormatLeft className="text-xl" /> Rewrites your summary
@@ -160,17 +43,17 @@ function Payment() {
                     <SiGooglegemini className="text-xl" /> AI Suggestions
                   </div>
                   <div className="flex gap-3 font-medium text-base items-center">
-                    <BiBlock className="text-xl" /> No watermark
+                    <BiAnalyse className="text-xl" /> Analyse and get scores
                   </div>
                   <div className="flex gap-3 font-medium text-base items-center">
-                    <BiDollar className="text-xl" /> Support the developer
+                    <BiBlock className="text-xl" /> No watermark
                   </div>
                 </div>
               )}
-              button="Upgrade"
+              button="Start building"
             />
           </div>
-        </form>
+        </div>
       </section>
     </main>
   );
