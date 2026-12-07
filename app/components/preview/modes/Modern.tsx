@@ -197,13 +197,6 @@ const ModernPreview = () => {
       <div className="lg:max-w-[50%] w-full h-fit min-h-screen sticky top-0 preview rm-padding-print p-6 print:p-1 bg-white border-l border-black print:border-l-0 print:absolute print:top-0 print:left-0 print:w-screen print:min-h-screen">
         <A4PageWrapper>
           <DragDropContext onDragEnd={onDragEnd}>
-            {!resumeData.subscribed && (
-              <div className="absolute hidden w-full h-full top-0 left-0 z-10 print:flex items-center justify-center">
-                <h1 className="text-9xl -rotate-45 opacity-10 text-black font-black">
-                  cvbuildr
-                </h1>
-              </div>
-            )}
             <div className="f-col mb-1">
               <div className="flex flex-row gap-4 mt-2 items-center  mb-4">
                 {resumeData.profilePicture ? (

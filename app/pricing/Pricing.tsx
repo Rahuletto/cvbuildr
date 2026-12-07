@@ -1,6 +1,5 @@
 import React, { ElementType } from "react";
 import { BsArrowRightShort } from "react-icons/bs";
-import { SiRazorpay } from "react-icons/si";
 
 export default function Pricing({
   tier,
@@ -29,11 +28,10 @@ export default function Pricing({
       </div>
       <button
         onClick={onClick}
-        type={button == "Upgrade" ? "submit" : "button"}
+        type="button"
         className="px-6 group w-full min-w-32 py-2 font-semibold flex items-center transition-all duration-150 justify-between bg-black rounded-full text-white"
       >
         <div className="flex items-center justify-center gap-2 group-active:gap-4 transition-all duration-150">
-          {button == "Upgrade" && <SiRazorpay className="group-hover:text-base transition-all duration-150 text-[0px]" />}
           {button ?? "Select"}
         </div>
         <BsArrowRightShort className="text-3xl" />

@@ -1,5 +1,4 @@
 import { NextRequest } from "next/server";
-import { isSubscribed } from "@/lib/resume-db";
 
 const API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent";
@@ -54,16 +53,6 @@ async function rewriteSummary(
 export async function POST(req: NextRequest) {
   try {
     const { summary }: { summary: string } = await req.json();
-    const auth = req.headers.get("Authorization");
-
-    if (!(await isSubscribed(auth))) {
-      return new Response(
-        JSON.stringify({
-          error: "Unauthorized. Please subscribe to use this feature.",
-        }),
-        { status: 401 }
-      );
-    }
 
     if (!summary || summary.trim().length === 0) {
       return new Response(

@@ -222,13 +222,6 @@ const CleanPreview = () => {
         <A4PageWrapper>
           {mounted && (
             <DragDropContext onDragEnd={onDragEnd}>
-              {!resumeData.subscribed && (
-                <div className="absolute hidden w-full h-full top-0 left-0 z-10 print:flex items-center justify-center">
-                  <h1 className="text-9xl -rotate-45 opacity-10 text-black font-black">
-                    cvbuildr
-                  </h1>
-                </div>
-              )}
               <div className="grid grid-cols-5 gap-6">
                 <div className="col-span-3 space-y-2 p-6 print:p-6">
                   <div className="f-col items-start mb-1">
